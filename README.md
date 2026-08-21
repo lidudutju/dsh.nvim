@@ -7,6 +7,8 @@ Inspired by [opencode.nvim](https://github.com/NickvanDyke/opencode.nvim): stay
 in your editor, keep dsh-TUI running in a terminal, and push context across
 with a keystroke.
 
+![dsh.nvim in action](assets/demo.gif)
+
 ## How it works
 
 dsh-TUI exposes a **per-session local injection socket**: a Unix domain socket
