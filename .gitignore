@@ -1,0 +1,6 @@
+# Neovim / test residue
+*.nvimlog
+.luarc.json
+
+# OS
+.DS_Store

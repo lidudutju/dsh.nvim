@@ -1,0 +1,115 @@
+*dsh.txt*                Carry your buffer into a running dsh-TUI session
+
+==============================================================================
+CONTENTS                                                          *dsh-contents*
+
+  1. Introduction ................................. |dsh-introduction|
+  2. Requirements ................................. |dsh-requirements|
+  3. Setup ........................................ |dsh-setup|
+  4. Configuration ................................ |dsh-configuration|
+  5. Commands ..................................... |dsh-commands|
+  6. Keymaps ...................................... |dsh-keymaps|
+  7. Lua API ...................................... |dsh-api|
+  8. Health ....................................... |dsh-health|
+
+==============================================================================
+1. INTRODUCTION                                               *dsh-introduction*
+
+dsh.nvim sends editor context into a running dsh-TUI session over dsh-TUI's
+per-session local injection socket. It is the dsh-TUI counterpart of
+opencode.nvim.
+
+The first release carries the current buffer as an `@file` reference. dsh.nvim
+reads dsh-TUI's discovery file (`~/.dsh-tui/inject/servers.json`), picks the
+session whose working directory overlaps Neovim's (prompting when several
+match), and sends newline-delimited JSON over the socket: a `prompt.append`
+message to insert text, and a `command.execute`/`prompt.submit` message to send
+the turn.
+
+==============================================================================
+2. REQUIREMENTS                                               *dsh-requirements*
+
+- Neovim >= 0.10 (uses `vim.uv` pipe transport).
+- A dsh-TUI build that includes the injection channel
+  (`src/dsh-adapter/inject-channel.ts`). Not yet in upstream; build from the
+  `feat/inject-channel` branch of https://github.com/lidudutju/dsh-TUI
+
+==============================================================================
+3. SETUP                                                             *dsh-setup*
+
+Install with any plugin manager, e.g. lazy.nvim: >lua
+
+  { "lidudutju/dsh.nvim", opts = {} }
+<
+No `setup()` call is required. `plugin/dsh.lua` registers commands and default
+keymaps on load. Configure through |vim.g.dsh_opts|.
+
+==============================================================================
+4. CONFIGURATION                                             *dsh-configuration*
+
+                                                                *vim.g.dsh_opts*
+Set `vim.g.dsh_opts` before the plugin loads (or any time; options are read
+fresh on each call): >lua
+
+  vim.g.dsh_opts = {
+    inject_dir = nil,       -- default: ~/.dsh-tui/inject
+    auto_submit = true,     -- submit after append, unless text ends in a space
+    prompt_prefix = "",     -- prepended to every send, e.g. "explain: "
+    default_keymaps = true, -- install the <leader>d* keymaps
+  }
+<
+                                                                    *dsh.Opts*
+Fields ~
+  inject_dir      (string?)  Directory holding dsh-TUI's injection sockets and
+                             servers.json. Defaults to ~/.dsh-tui/inject.
+  auto_submit     (boolean?) Submit after appending unless the text ends in a
+                             space. Default true.
+  prompt_prefix   (string?)  Text prepended to every prompt. Default "".
+  default_keymaps (boolean?) Install the default keymaps. Default true.
+
+==============================================================================
+5. COMMANDS                                                       *dsh-commands*
+
+                                                                *:DshSendBuffer*
+:DshSendBuffer      Send the current buffer as an `@file` reference.
+
+                                                                 *:DshAskBuffer*
+:DshAskBuffer       Prefill the buffer `@reference` in an input box, edit, send.
+
+                                                                       *:DshAsk*
+:DshAsk [text]      Prompt for text (optionally prefilled) and send it.
+
+==============================================================================
+6. KEYMAPS                                                         *dsh-keymaps*
+
+Installed unless `default_keymaps = false`:
+
+  <leader>db   :DshSendBuffer
+  <leader>da   :DshAskBuffer
+  <leader>dp   :DshAsk
+
+To bind your own, disable the defaults and map to the |dsh-api| functions.
+
+==============================================================================
+7. LUA API                                                            *dsh-api*
+
+                                                          *dsh.send_buffer()*
+require("dsh").send_buffer()   Send the current buffer as @file, submitted.
+
+                                                           *dsh.ask_buffer()*
+require("dsh").ask_buffer()    Prefill @reference, edit in a prompt, send.
+
+                                                                  *dsh.ask()*
+require("dsh").ask(default)    Prompt for text (prefilled with `default`), send.
+
+                                                               *dsh.prompt()*
+require("dsh").prompt(text)    Send `text`. A trailing space suppresses submit.
+
+==============================================================================
+8. HEALTH                                                          *dsh-health*
+
+                                                                *dsh-checkhealth*
+:checkhealth dsh    Report the injection directory, libuv pipe availability,
+                    and the dsh-TUI sessions discovered (flagging cwd matches).
+
+vim:tw=78:ts=8:ft=help:norl:
